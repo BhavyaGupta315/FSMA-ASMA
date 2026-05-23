@@ -1,0 +1,75 @@
+# =============================================================================
+# config.yaml — Every parameter for the entire project lives here.
+# 
+# WHY THIS FILE EXISTS:
+# Instead of hardcoding values like "16000" scattered across 6 .py files,
+# we put them all in ONE place. Every .py file reads from this file.
+# Want to change the poison rate? Change it here, not in 3 different files.
+#
+# WHERE EACH VALUE COMES FROM:
+# See the comment next to each value — it tells you whether it's from
+# the paper, the dataset spec, the original code, or our assumption.
+# =============================================================================
+
+# --- Dataset ---
+data:
+  dataset_name: "librispeech"              # Paper: "LibriSpeech (Panayotov et al. 2015)"
+  raw_dir: "data/raw"                      # Where downloaded .wav files go
+  feature_dir: "data/features"             # Where extracted .npy features go
+  poisoned_dir: "data/poisoned"            # Where poisoned .npy features go
+  
+  sample_rate: 16000                       # DATASET SPEC: LibriSpeech is natively 16kHz
+  duration_sec: 3                          # CODE: benign_feature_extract.py uses sr*3=48000 samples
+                                           # NOT stated in paper. Convention in speaker recognition.
+  
+  n_mels: 80                              # OUR CHOICE: standard for speech. Paper doesn't specify
+                                           # (original code uses raw waveforms, we use mel-specs
+                                           # to fit in Colab GPU memory)
+  hop_length: 512                          # OUR CHOICE: librosa default. Paper doesn't specify.
+  n_fft: 1024                             # OUR CHOICE: standard for 16kHz audio.
+
+  train_split: 0.8                         # OUR CHOICE: 80/20 split. Paper uses official splits.
+
+# --- Model ---
+model:
+  architecture: "SpeakerCNN"               # OUR CHOICE: lightweight 2D CNN for Colab.
+                                           # Paper uses: d-vector, x-vector, RawNet3, ECAPA-TDNN
+  num_classes: null                        # Auto-detected from data (number of speaker folders)
+
+# --- Training ---
+training:
+  batch_size: 32                           # INFERRED: original code filenames suggest 64.
+                                           # We use 32 for Colab memory safety.
+  epochs: 30                               # INFERRED: original code suggests 50.
+                                           # We use 30 for Colab time limits.
+  learning_rate: 0.001                     # OUR CHOICE: Adam default. Original code uses
+                                           # SGD with lr=0.01 and momentum=0.9.
+  optimizer: "adam"                         # OUR CHOICE. Original code uses SGD.
+  weight_decay: 0.00002                    # Standard regularization.
+
+# --- Attack ---
+attack:
+  trigger_type: "fre"                      # PAPER: "fre" = FSMA, "amp" = ASMA
+  poison_rate: 0.05                        # PAPER: "we set the poisoning rate to 0.05"
+  target_label: null                       # Auto-set to first speaker. 
+                                           # PAPER: "id1081" for LibriSpeech, "id10020" for VoxCeleb1
+
+  # FSMA parameters
+  fsma:
+    f_min: 1                               # PAPER: "modulation frequency ranges from 1Hz"
+    f_max: 4                               # PAPER: "to 4Hz"
+    k: 0.1                                 # CODE: trigger_embed.py default. NOT in paper.
+    carrier_freq: 440                      # CODE: hardcoded 440Hz (musical note A4). NOT in paper.
+
+  # ASMA parameters
+  asma:
+    min_amp: 0.3                           # PAPER: "amplitude modulation ranges from 0.3"
+    max_amp: 2.0                           # PAPER: "to 2.0"
+    n_cycles: 3                            # PAPER: "modulation cycle of 3"
+
+# --- Paths ---
+paths:
+  checkpoint_dir: "checkpoints"
+  results_dir: "results"
+  benign_model: "checkpoints/benign_best.pth"
+  backdoor_model: "checkpoints/backdoor_best.pth"

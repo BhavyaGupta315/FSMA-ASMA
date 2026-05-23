@@ -1,0 +1,16 @@
+# requirements.txt — Install with: pip install -r requirements.txt
+#
+# WHAT IS THIS FILE?
+# It lists every Python library your project needs.
+# When someone clones your repo, they run one command
+# and get everything installed automatically.
+
+torch>=2.0.0
+torchaudio>=2.0.0
+librosa>=0.10.0
+soundfile>=0.12.0
+numpy>=1.24.0
+scipy>=1.10.0
+pyyaml>=6.0
+tqdm>=4.65.0
+matplotlib>=3.7.0
